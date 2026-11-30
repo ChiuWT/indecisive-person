@@ -17,15 +17,32 @@
     <script>
         (function setupAppIconsAndManifest() {
             try {
+                // 相容舊版瀏覽器的圓角矩形繪製輔助函式
+                function drawRoundedRect(ctx, x, y, w, h, r) {
+                    var radii = Array.isArray(r) ? r : [r, r, r, r];
+                    ctx.beginPath();
+                    ctx.moveTo(x + radii[0], y);
+                    ctx.lineTo(x + w - radii[1], y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + radii[1]);
+                    ctx.lineTo(x + w, y + h - radii[2]);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - radii[2], y + h);
+                    ctx.lineTo(x + radii[3], y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - radii[3]);
+                    ctx.lineTo(x, y + radii[0]);
+                    ctx.quadraticCurveTo(x, y, x + radii[0], y);
+                    ctx.closePath();
+                }
+
                 function createAppIconDataUrl(size) {
-                    const canvas = document.createElement('canvas');
+                    var canvas = document.createElement('canvas');
                     canvas.width = size;
                     canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    const s = size / 512; // 基準縮放比例
+                    var ctx = canvas.getContext('2d');
+                    if (!ctx) return '';
+                    var s = size / 512;
 
                     // 1. 暖珊瑚橘漸層背景
-                    const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                    var bgGrad = ctx.createLinearGradient(0, 0, size, size);
                     bgGrad.addColorStop(0, '#F38D68');
                     bgGrad.addColorStop(1, '#E86F52');
                     ctx.fillStyle = bgGrad;
@@ -37,22 +54,18 @@
                     ctx.arc(size * 0.82, size * 0.18, 120 * s, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // 3. 繪製籤筒內的抽籤竹籤 (三支傾斜角度)
+                    // 3. 繪製籤筒內的抽籤竹籤
                     function drawStick(angleDeg, offsetX, stickHeight, isWinner) {
                         ctx.save();
                         ctx.translate(256 * s + offsetX * s, 265 * s);
                         ctx.rotate((angleDeg * Math.PI) / 180);
 
-                        // 籤身
                         ctx.fillStyle = isWinner ? '#FFFDF9' : '#F4E6D8';
-                        ctx.beginPath();
-                        ctx.roundRect(-18 * s, -stickHeight * s, 36 * s, stickHeight * s, 12 * s);
+                        drawRoundedRect(ctx, -18 * s, -stickHeight * s, 36 * s, stickHeight * s, 12 * s);
                         ctx.fill();
 
-                        // 籤頭色帶標記
                         ctx.fillStyle = isWinner ? '#5B8E7D' : '#D98A6C';
-                        ctx.beginPath();
-                        ctx.roundRect(-18 * s, (-stickHeight + 16) * s, 36 * s, 20 * s, 4 * s);
+                        drawRoundedRect(ctx, -18 * s, (-stickHeight + 16) * s, 36 * s, 20 * s, 4 * s);
                         ctx.fill();
 
                         ctx.restore();
@@ -60,27 +73,24 @@
 
                     drawStick(-18, -32, 168, false);
                     drawStick(17, 34, 164, false);
-                    drawStick(2, 0, 198, true); // 中間幸運籤
+                    drawStick(2, 0, 198, true);
 
                     // 4. 繪製前景質感籤筒主體
                     ctx.save();
-                    const cupGrad = ctx.createLinearGradient(160 * s, 235 * s, 352 * s, 415 * s);
+                    var cupGrad = ctx.createLinearGradient(160 * s, 235 * s, 352 * s, 415 * s);
                     cupGrad.addColorStop(0, '#FFFFFF');
                     cupGrad.addColorStop(1, '#F7F1E8');
                     ctx.fillStyle = cupGrad;
                     ctx.shadowColor = 'rgba(130, 50, 30, 0.22)';
                     ctx.shadowBlur = 24 * s;
                     ctx.shadowOffsetY = 12 * s;
-
-                    ctx.beginPath();
-                    ctx.roundRect(166 * s, 236 * s, 180 * s, 178 * s, [18 * s, 18 * s, 42 * s, 42 * s]);
+                    drawRoundedRect(ctx, 166 * s, 236 * s, 180 * s, 178 * s, [18 * s, 18 * s, 42 * s, 42 * s]);
                     ctx.fill();
                     ctx.restore();
 
                     // 籤筒腰帶裝飾線
                     ctx.fillStyle = '#E86F52';
-                    ctx.beginPath();
-                    ctx.roundRect(184 * s, 268 * s, 144 * s, 12 * s, 6 * s);
+                    drawRoundedRect(ctx, 184 * s, 268 * s, 144 * s, 12 * s, 6 * s);
                     ctx.fill();
 
                     // 5. 繪製閃亮決策四角星
@@ -104,45 +114,46 @@
                     return canvas.toDataURL('image/png');
                 }
 
-                const icon180 = createAppIconDataUrl(180);
-                const icon512 = createAppIconDataUrl(512);
+                var icon180 = createAppIconDataUrl(180);
+                var icon512 = createAppIconDataUrl(512);
 
-                // 注入 iOS Apple Touch Icon
-                const appleIcon = document.createElement('link');
-                appleIcon.rel = 'apple-touch-icon';
-                appleIcon.sizes = '180x180';
-                appleIcon.href = icon180;
-                document.head.appendChild(appleIcon);
+                if (icon180) {
+                    var appleIcon = document.createElement('link');
+                    appleIcon.rel = 'apple-touch-icon';
+                    appleIcon.sizes = '180x180';
+                    appleIcon.href = icon180;
+                    document.head.appendChild(appleIcon);
 
-                // 注入一般網頁 Favicon
-                const favIcon = document.createElement('link');
-                favIcon.rel = 'icon';
-                favIcon.type = 'image/png';
-                favIcon.href = icon180;
-                document.head.appendChild(favIcon);
+                    var favIcon = document.createElement('link');
+                    favIcon.rel = 'icon';
+                    favIcon.type = 'image/png';
+                    favIcon.href = icon180;
+                    document.head.appendChild(favIcon);
+                }
 
-                // 動態建立 Android / PWA Web App Manifest
-                const manifest = {
-                    name: '決策小幫手',
-                    short_name: '決策小幫手',
-                    description: '拿不定主意嗎？用抽籤或猜拳快速做決定',
-                    start_url: window.location.href,
-                    display: 'standalone',
-                    orientation: 'portrait',
-                    background_color: '#FAF8F5',
-                    theme_color: '#FAF8F5',
-                    icons: [
-                        { src: icon180, sizes: '180x180', type: 'image/png' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
+                if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+                    var manifest = {
+                        name: '決策小幫手',
+                        short_name: '決策小幫手',
+                        description: '拿不定主意嗎？用抽籤或猜拳快速做決定',
+                        start_url: window.location.href,
+                        display: 'standalone',
+                        orientation: 'portrait',
+                        background_color: '#FAF8F5',
+                        theme_color: '#FAF8F5',
+                        icons: [
+                            { src: icon180, sizes: '180x180', type: 'image/png' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                        ]
+                    };
 
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                const manifestLink = document.createElement('link');
-                manifestLink.rel = 'manifest';
-                manifestLink.href = manifestUrl;
-                document.head.appendChild(manifestLink);
+                    var manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    var manifestUrl = URL.createObjectURL(manifestBlob);
+                    var manifestLink = document.createElement('link');
+                    manifestLink.rel = 'manifest';
+                    manifestLink.href = manifestUrl;
+                    document.head.appendChild(manifestLink);
+                }
             } catch (err) {
                 console.warn('圖示與 Manifest 初始化略過:', err);
             }
@@ -155,7 +166,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    
+
     <!-- Tailwind 自訂色彩與字體設定 -->
     <script>
         tailwind.config = {
@@ -182,10 +193,10 @@
                     }
                 }
             }
-        }
+        };
     </script>
 
-    <!-- 細緻的動畫效果與 iPhone 全螢幕安全區域留白 -->
+    <!-- 細緻動畫與 iPhone 安全區域留白 -->
     <style>
         body {
             background-color: #FAF8F5;
@@ -199,19 +210,10 @@
 
         /* 結果彈出動畫 */
         @keyframes popIn {
-            0% {
-                opacity: 0;
-                transform: scale(0.92) translateY(6px);
-            }
-            70% {
-                transform: scale(1.03) translateY(-2px);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
+            0% { opacity: 0; transform: scale(0.92) translateY(6px); }
+            70% { transform: scale(1.03) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
         }
-
         .animate-pop-in {
             animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
@@ -223,7 +225,6 @@
             50% { transform: translateY(4px) rotate(4deg); }
             75% { transform: translateY(-10px) rotate(-4deg); }
         }
-
         .animate-shake {
             animation: shakeHand 0.35s ease-in-out infinite;
         }
@@ -231,11 +232,32 @@
         /* 抽籤滾動微震動畫 */
         @keyframes slotPulse {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.03); }
+            50% { transform: scale(1.02); }
         }
-
         .animate-slot {
             animation: slotPulse 0.14s ease-in-out infinite;
+        }
+
+        /* 數量錯誤左右搖晃提醒 */
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake-error {
+            animation: shakeError 0.35s ease-in-out;
+        }
+
+        /* 隱藏數字輸入框預設上下箭頭 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
         }
     </style>
 </head>
@@ -243,7 +265,7 @@
 
     <!-- 主容器 -->
     <main class="w-full max-w-md flex flex-col gap-5">
-        
+
         <!-- 頂部標題區 -->
         <header class="text-center space-y-1">
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
@@ -261,7 +283,6 @@
                 type="button"
                 role="tab"
                 aria-selected="true"
-                onclick="switchTab('draw')"
                 class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-charcoal shadow-sm"
             >
                 🎲 抽籤決定
@@ -271,7 +292,6 @@
                 type="button"
                 role="tab"
                 aria-selected="false"
-                onclick="switchTab('rps')"
                 class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-muted hover:text-charcoal"
             >
                 ✌️ 猜拳決策
@@ -286,18 +306,18 @@
         <!-- 模式一：抽籤決定 (Draw Lots)                -->
         <!-- ========================================== -->
         <section id="panel-draw" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sand/80 space-y-5">
-            
+
             <!-- 快速預設選項 -->
             <div class="space-y-2">
                 <div class="text-xs font-medium text-muted">快速套用預設</div>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="applyPreset('yesno')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
+                    <button type="button" data-preset="yesno" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
                         要 / 不要
                     </button>
-                    <button type="button" onclick="applyPreset('dinner')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
+                    <button type="button" data-preset="dinner" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
                         🍜 晚餐吃什麼
                     </button>
-                    <button type="button" onclick="applyPreset('now')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
+                    <button type="button" data-preset="now" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium bg-cream hover:bg-sand/70 text-charcoal border border-sand transition-colors">
                         ⚡ 現在要做什麼
                     </button>
                 </div>
@@ -310,16 +330,16 @@
                         選項清單 (<span id="option-count">0</span>)
                     </label>
                     <div class="flex items-center gap-3">
-                        <button id="btn-reset-drawn" type="button" onclick="resetDrawnOptions()" class="hidden text-xs font-medium text-sage hover:underline">
+                        <button id="btn-reset-drawn" type="button" class="hidden text-xs font-medium text-sage hover:underline">
                             重置籤筒
                         </button>
-                        <button type="button" onclick="clearOptions()" class="text-xs font-medium text-muted hover:text-terracotta transition-colors">
+                        <button id="btn-clear-options" type="button" class="text-xs font-medium text-muted hover:text-terracotta transition-colors">
                             清空
                         </button>
                     </div>
                 </div>
 
-                <form onsubmit="handleAddOption(event)" class="flex gap-2">
+                <form id="form-add-option" class="flex gap-2">
                     <input
                         id="option-input"
                         type="text"
@@ -337,29 +357,77 @@
 
                 <!-- 選項標籤列表 (Chips) -->
                 <div id="options-list" class="flex flex-wrap gap-2 pt-1 min-h-[36px]">
-                    <!-- 由 JS 動態渲染 -->
                 </div>
             </div>
 
-            <!-- 不重複開關 -->
-            <div class="flex items-center justify-between pt-1 border-t border-sand/60">
-                <label for="toggle-no-repeat" class="text-sm text-charcoal cursor-pointer select-none flex items-center gap-2">
-                    <span>抽中後不重複</span>
-                    <span class="text-xs text-muted">(排除已抽過選項)</span>
-                </label>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input id="toggle-no-repeat" type="checkbox" class="sr-only peer" onchange="toggleNoRepeat(this.checked)">
-                    <div class="w-10 h-6 bg-sand rounded-full peer peer-checked:bg-sage transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4 shadow-inner"></div>
-                </label>
+            <!-- 抽出數量設定與不重複開關 -->
+            <div class="space-y-3.5 pt-3 border-t border-sand/60">
+
+                <!-- 抽出數量控制列 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-col">
+                            <label for="draw-count-input" class="text-sm font-medium text-charcoal">
+                                抽出數量
+                            </label>
+                            <span id="available-count-hint" class="text-xs text-muted">
+                                共 2 個選項
+                            </span>
+                        </div>
+
+                        <div id="draw-count-control" class="flex items-center gap-1.5 bg-cream border border-sand rounded-xl p-1 transition-colors">
+                            <button
+                                id="btn-draw-minus"
+                                type="button"
+                                aria-label="減少抽出數量"
+                                class="w-8 h-8 rounded-lg bg-white hover:bg-sand/50 active:scale-95 border border-sand/80 text-charcoal font-bold text-base flex items-center justify-center transition-all"
+                            >
+                                －
+                            </button>
+                            <input
+                                id="draw-count-input"
+                                type="number"
+                                inputmode="numeric"
+                                min="1"
+                                value="1"
+                                aria-label="抽出數量"
+                                class="w-12 text-center bg-transparent text-sm font-bold text-charcoal focus:outline-none"
+                            />
+                            <button
+                                id="btn-draw-plus"
+                                type="button"
+                                aria-label="增加抽出數量"
+                                class="w-8 h-8 rounded-lg bg-white hover:bg-sand/50 active:scale-95 border border-sand/80 text-charcoal font-bold text-base flex items-center justify-center transition-all"
+                            >
+                                ＋
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 數量超限即時紅色警告 -->
+                    <p id="draw-count-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                    </p>
+                </div>
+
+                <!-- 不重複開關 -->
+                <div class="flex items-center justify-between pt-1">
+                    <label for="toggle-no-repeat" class="text-sm text-charcoal cursor-pointer select-none flex items-center gap-2">
+                        <span>抽中後不重複</span>
+                        <span class="text-xs text-muted">(排除已抽過選項)</span>
+                    </label>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input id="toggle-no-repeat" type="checkbox" class="sr-only peer">
+                        <div class="w-10 h-6 bg-sand rounded-full peer peer-checked:bg-sage transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4 shadow-inner"></div>
+                    </label>
+                </div>
             </div>
 
             <!-- 抽籤結果顯示卡片 -->
             <div id="draw-result-card" class="hidden rounded-2xl p-5 text-center border transition-all">
-                <div id="draw-result-label" class="text-xs font-semibold tracking-wider uppercase mb-1 text-terracotta">
+                <div id="draw-result-label" class="text-xs font-semibold tracking-wider uppercase mb-2 text-terracotta">
                     抽籤結果
                 </div>
-                <div id="draw-result-text" class="text-2xl sm:text-3xl font-bold text-charcoal break-words">
-                    --
+                <div id="draw-result-content" class="w-full">
                 </div>
             </div>
 
@@ -367,7 +435,6 @@
             <button
                 id="btn-start-draw"
                 type="button"
-                onclick="startDraw()"
                 class="w-full py-3.5 px-6 rounded-2xl bg-terracotta hover:bg-terracotta-hover active:scale-[0.98] text-white font-semibold text-base shadow-md shadow-terracotta/20 transition-all flex items-center justify-center gap-2"
             >
                 <span>✨ 開始抽籤</span>
@@ -378,7 +445,7 @@
         <!-- 模式二：猜拳決策 (Rock-Paper-Scissors)      -->
         <!-- ========================================== -->
         <section id="panel-rps" class="hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sand/80 space-y-5">
-            
+
             <!-- 選項 A 與 選項 B 設定 -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="space-y-1">
@@ -414,7 +481,6 @@
                 <button
                     id="subtab-manual"
                     type="button"
-                    onclick="switchRpsSubmode('manual')"
                     class="flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-charcoal shadow-sm"
                 >
                     🙋 親自猜拳
@@ -422,7 +488,6 @@
                 <button
                     id="subtab-auto"
                     type="button"
-                    onclick="switchRpsSubmode('auto')"
                     class="flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all text-muted hover:text-charcoal"
                 >
                     🤖 自動猜拳對決
@@ -432,18 +497,15 @@
             <!-- 對決舞台顯示區 -->
             <div class="bg-cream/80 rounded-2xl p-4 sm:p-5 border border-sand/70">
                 <div class="grid grid-cols-3 items-center text-center">
-                    <!-- 左方 -->
                     <div class="space-y-1.5">
                         <div id="rps-left-label" class="text-xs font-semibold text-sage truncate px-1">你 (選項 A)</div>
                         <div id="rps-left-hand" class="text-5xl sm:text-6xl select-none transition-transform">✊</div>
                     </div>
 
-                    <!-- 中間 VS -->
                     <div class="flex flex-col items-center justify-center">
                         <span class="text-xs font-bold tracking-widest text-muted/70 bg-white px-2.5 py-1 rounded-full border border-sand">VS</span>
                     </div>
 
-                    <!-- 右方 -->
                     <div class="space-y-1.5">
                         <div id="rps-right-label" class="text-xs font-semibold text-terracotta truncate px-1">電腦 (選項 B)</div>
                         <div id="rps-right-hand" class="text-5xl sm:text-6xl select-none transition-transform">✊</div>
@@ -463,7 +525,7 @@
                 <div class="grid grid-cols-3 gap-3">
                     <button
                         type="button"
-                        onclick="playManualRps('scissors')"
+                        data-move="scissors"
                         class="rps-btn py-3.5 rounded-2xl bg-cream hover:bg-sand/60 active:scale-95 border border-sand flex flex-col items-center gap-1 transition-all"
                     >
                         <span class="text-3xl">✌️</span>
@@ -471,7 +533,7 @@
                     </button>
                     <button
                         type="button"
-                        onclick="playManualRps('rock')"
+                        data-move="rock"
                         class="rps-btn py-3.5 rounded-2xl bg-cream hover:bg-sand/60 active:scale-95 border border-sand flex flex-col items-center gap-1 transition-all"
                     >
                         <span class="text-3xl">✊</span>
@@ -479,7 +541,7 @@
                     </button>
                     <button
                         type="button"
-                        onclick="playManualRps('paper')"
+                        data-move="paper"
                         class="rps-btn py-3.5 rounded-2xl bg-cream hover:bg-sand/60 active:scale-95 border border-sand flex flex-col items-center gap-1 transition-all"
                     >
                         <span class="text-3xl">🖐️</span>
@@ -493,7 +555,6 @@
                 <button
                     id="btn-auto-rps"
                     type="button"
-                    onclick="playAutoRps()"
                     class="w-full py-3.5 px-6 rounded-2xl bg-sage hover:bg-sage-hover active:scale-[0.98] text-white font-semibold text-base shadow-md shadow-sage/20 transition-all flex items-center justify-center gap-2"
                 >
                     <span>⚡ 開始自動對決 (平手自動重賽)</span>
@@ -506,8 +567,8 @@
         <!-- ========================================== -->
         <section class="bg-white/80 rounded-2xl border border-sand/80 overflow-hidden">
             <button
+                id="btn-toggle-history"
                 type="button"
-                onclick="toggleHistory()"
                 class="w-full px-4 py-3 flex items-center justify-between text-xs sm:text-sm font-medium text-muted hover:text-charcoal transition-colors"
             >
                 <span class="flex items-center gap-1.5">
@@ -521,10 +582,9 @@
 
             <div id="history-content" class="hidden border-t border-sand/60 px-4 py-3 space-y-2.5">
                 <ul id="history-list" class="space-y-2 text-sm">
-                    <!-- 由 JS 動態渲染 -->
                 </ul>
                 <div class="pt-1 text-right">
-                    <button type="button" onclick="clearHistory()" class="text-xs text-muted hover:text-terracotta transition-colors">
+                    <button id="btn-clear-history" type="button" class="text-xs text-muted hover:text-terracotta transition-colors">
                         清除紀錄
                     </button>
                 </div>
@@ -535,518 +595,754 @@
 
     <!-- 應用程式核心邏輯 -->
     <script>
-        // ==========================================
-        // 1. 狀態管理與常數設定
-        // ==========================================
-        const STORAGE_KEY_OPTIONS = 'decision_helper_options_v1';
-        const STORAGE_KEY_HISTORY = 'decision_helper_history_v1';
+        document.addEventListener('DOMContentLoaded', function () {
+            // ==========================================
+            // 1. 常數與狀態管理 (含記憶體備援)
+            // ==========================================
+            var STORAGE_KEY_OPTIONS = 'decision_helper_options_v1';
+            var STORAGE_KEY_HISTORY = 'decision_helper_history_v1';
 
-        const PRESETS = {
-            yesno: ['要', '不要'],
-            dinner: ['拉麵', '義大利麵', '便當', '火鍋', '輕食'],
-            now: ['休息一下', '繼續衝刺', '出去走走']
-        };
-
-        const RPS_MOVES = {
-            scissors: { emoji: '✌️', label: '剪刀', beats: 'paper' },
-            rock:     { emoji: '✊', label: '石頭', beats: 'scissors' },
-            paper:    { emoji: '🖐️', label: '布',   beats: 'rock' }
-        };
-        const RPS_KEYS = ['scissors', 'rock', 'paper'];
-
-        let state = {
-            activeTab: 'draw',
-            options: ['要', '不要'],
-            noRepeat: false,
-            drawnSet: new Set(), // 記錄已抽中的選項文字
-            isDrawing: false,
-            rpsSubmode: 'manual',
-            isPlayingRps: false,
-            history: [],
-            historyOpen: false
-        };
-
-        // ==========================================
-        // 2. 初始化與 LocalStorage 讀寫
-        // ==========================================
-        function initApp() {
-            loadFromStorage();
-            renderOptions();
-            renderHistory();
-        }
-
-        function loadFromStorage() {
-            try {
-                const savedOptions = localStorage.getItem(STORAGE_KEY_OPTIONS);
-                if (savedOptions) {
-                    const parsed = JSON.parse(savedOptions);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        state.options = parsed;
-                    }
-                }
-                const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
-                if (savedHistory) {
-                    const parsedHistory = JSON.parse(savedHistory);
-                    if (Array.isArray(parsedHistory)) {
-                        state.history = parsedHistory.slice(0, 5);
-                    }
-                }
-            } catch (e) {
-                // 若瀏覽器停用 localStorage，靜默忽略並使用預設值
-                console.warn('無法讀取 localStorage:', e);
-            }
-        }
-
-        function saveOptionsToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY_OPTIONS, JSON.stringify(state.options));
-            } catch (e) {
-                console.warn('無法儲存選項至 localStorage:', e);
-            }
-        }
-
-        function saveHistoryToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history));
-            } catch (e) {
-                console.warn('無法儲存紀錄至 localStorage:', e);
-            }
-        }
-
-        // ==========================================
-        // 3. 共用 UI 工具 (分頁切換、提示訊息、紀錄)
-        // ==========================================
-        let toastTimer = null;
-        function showToast(message) {
-            const box = document.getElementById('toast-box');
-            box.textContent = message;
-            box.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-            }, 2600);
-        }
-
-        function switchTab(tab) {
-            state.activeTab = tab;
-            const tabDraw = document.getElementById('tab-draw');
-            const tabRps = document.getElementById('tab-rps');
-            const panelDraw = document.getElementById('panel-draw');
-            const panelRps = document.getElementById('panel-rps');
-
-            if (tab === 'draw') {
-                tabDraw.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-charcoal shadow-sm';
-                tabDraw.setAttribute('aria-selected', 'true');
-                tabRps.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-muted hover:text-charcoal';
-                tabRps.setAttribute('aria-selected', 'false');
-                panelDraw.classList.remove('hidden');
-                panelRps.classList.add('hidden');
-            } else {
-                tabRps.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-charcoal shadow-sm';
-                tabRps.setAttribute('aria-selected', 'true');
-                tabDraw.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-muted hover:text-charcoal';
-                tabDraw.setAttribute('aria-selected', 'false');
-                panelRps.classList.remove('hidden');
-                panelDraw.classList.add('hidden');
-            }
-        }
-
-        function addHistoryRecord(modeLabel, resultText) {
-            const now = new Date();
-            const hh = String(now.getHours()).padStart(2, '0');
-            const mm = String(now.getMinutes()).padStart(2, '0');
-            const record = {
-                mode: modeLabel,
-                result: resultText,
-                time: `${hh}:${mm}`
+            var PRESETS = {
+                yesno: ['要', '不要'],
+                dinner: ['拉麵', '義大利麵', '便當', '火鍋', '輕食'],
+                now: ['休息一下', '繼續衝刺', '出去走走']
             };
-            state.history.unshift(record);
-            if (state.history.length > 5) {
-                state.history = state.history.slice(0, 5);
-            }
-            saveHistoryToStorage();
-            renderHistory();
-        }
 
-        function renderHistory() {
-            const list = document.getElementById('history-list');
-            const badge = document.getElementById('history-badge');
-            badge.textContent = state.history.length;
+            var RPS_MOVES = {
+                scissors: { emoji: '✌️', label: '剪刀', beats: 'paper' },
+                rock:     { emoji: '✊', label: '石頭', beats: 'scissors' },
+                paper:    { emoji: '🖐️', label: '布',   beats: 'rock' }
+            };
+            var RPS_KEYS = ['scissors', 'rock', 'paper'];
 
-            if (state.history.length === 0) {
-                list.innerHTML = '<li class="text-xs text-muted text-center py-2">尚無決定紀錄</li>';
-                return;
-            }
+            // 記憶體備援儲存 (當無痕模式或沙盒 iframe 禁止 localStorage 時使用)
+            var memoryStorage = {};
 
-            list.innerHTML = state.history.map(item => `
-                <li class="flex items-center justify-between gap-2 py-1 border-b border-sand/40 last:border-0">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-cream border border-sand text-muted shrink-0">${escapeHtml(item.mode)}</span>
-                        <span class="font-medium text-charcoal truncate">${escapeHtml(item.result)}</span>
-                    </div>
-                    <span class="text-xs text-muted shrink-0">${item.time}</span>
-                </li>
-            `).join('');
-        }
-
-        function toggleHistory() {
-            state.historyOpen = !state.historyOpen;
-            const content = document.getElementById('history-content');
-            const chevron = document.getElementById('history-chevron');
-            content.classList.toggle('hidden', !state.historyOpen);
-            chevron.style.transform = state.historyOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-        }
-
-        function clearHistory() {
-            state.history = [];
-            saveHistoryToStorage();
-            renderHistory();
-        }
-
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-
-        // ==========================================
-        // 4. 模式一：抽籤決定邏輯
-        // ==========================================
-        function renderOptions() {
-            const listEl = document.getElementById('options-list');
-            const countEl = document.getElementById('option-count');
-            const resetBtn = document.getElementById('btn-reset-drawn');
-
-            countEl.textContent = state.options.length;
-            resetBtn.classList.toggle('hidden', !state.noRepeat || state.drawnSet.size === 0);
-
-            if (state.options.length === 0) {
-                listEl.innerHTML = '<span class="text-xs text-muted py-1">目前沒有選項，請在上方輸入或點擊預設按鈕。</span>';
-                return;
-            }
-
-            listEl.innerHTML = state.options.map((opt, idx) => {
-                const isDrawn = state.noRepeat && state.drawnSet.has(opt);
-                const chipStyle = isDrawn
-                    ? 'bg-sand/50 text-muted line-through border-sand'
-                    : 'bg-cream text-charcoal border-sand hover:border-terracotta/40';
-                return `
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${chipStyle}">
-                        <span>${escapeHtml(opt)}</span>
-                        <button
-                            type="button"
-                            onclick="removeOption(${idx})"
-                            aria-label="移除 ${escapeHtml(opt)}"
-                            class="w-4 h-4 rounded-full flex items-center justify-center text-muted hover:text-terracotta hover:bg-white/80 transition-colors text-xs leading-none"
-                        >
-                            ✕
-                        </button>
-                    </span>
-                `;
-            }).join('');
-        }
-
-        function handleAddOption(event) {
-            event.preventDefault();
-            const input = document.getElementById('option-input');
-            const val = input.value.trim();
-            if (!val) return;
-
-            if (state.options.includes(val)) {
-                showToast('這個選項已經在清單裡囉！');
-                input.select();
-                return;
-            }
-
-            state.options.push(val);
-            input.value = '';
-            saveOptionsToStorage();
-            renderOptions();
-        }
-
-        function removeOption(index) {
-            if (state.isDrawing) return;
-            const removed = state.options[index];
-            state.options.splice(index, 1);
-            state.drawnSet.delete(removed);
-            saveOptionsToStorage();
-            renderOptions();
-        }
-
-        function clearOptions() {
-            if (state.isDrawing) return;
-            state.options = [];
-            state.drawnSet.clear();
-            document.getElementById('draw-result-card').classList.add('hidden');
-            saveOptionsToStorage();
-            renderOptions();
-        }
-
-        function applyPreset(presetKey) {
-            if (state.isDrawing) return;
-            state.options = [...PRESETS[presetKey]];
-            state.drawnSet.clear();
-            document.getElementById('draw-result-card').classList.add('hidden');
-            saveOptionsToStorage();
-            renderOptions();
-        }
-
-        function toggleNoRepeat(checked) {
-            state.noRepeat = checked;
-            if (!checked) {
-                state.drawnSet.clear();
-            }
-            renderOptions();
-        }
-
-        function resetDrawnOptions() {
-            state.drawnSet.clear();
-            renderOptions();
-            showToast('已重置所有抽籤選項！');
-        }
-
-        function startDraw() {
-            if (state.isDrawing) return;
-
-            // 取得目前可抽的候選清單
-            const pool = state.noRepeat
-                ? state.options.filter(opt => !state.drawnSet.has(opt))
-                : state.options;
-
-            if (state.options.length === 0) {
-                showToast('請先新增至少 1 個選項再抽籤喔！');
-                return;
-            }
-
-            if (pool.length === 0) {
-                showToast('所有選項都已經抽過了，請點擊「重置已抽中」再繼續！');
-                return;
-            }
-
-            state.isDrawing = true;
-            const btn = document.getElementById('btn-start-draw');
-            const card = document.getElementById('draw-result-card');
-            const label = document.getElementById('draw-result-label');
-            const text = document.getElementById('draw-result-text');
-
-            btn.disabled = true;
-            btn.classList.add('opacity-70', 'cursor-not-allowed');
-
-            // 準備滾動動畫樣式
-            card.className = 'rounded-2xl p-5 text-center border bg-cream border-sand animate-slot';
-            label.textContent = '抽籤中...';
-            label.className = 'text-xs font-semibold tracking-wider uppercase mb-1 text-muted';
-
-            // 快速切換顯示選項，營造生動的抽籤感
-            let ticks = 0;
-            const totalTicks = 16;
-            const interval = setInterval(() => {
-                const randomPreview = pool[Math.floor(Math.random() * pool.length)];
-                text.textContent = randomPreview;
-                ticks++;
-
-                if (ticks >= totalTicks) {
-                    clearInterval(interval);
-                    const finalChoice = pool[Math.floor(Math.random() * pool.length)];
-
-                    if (state.noRepeat) {
-                        state.drawnSet.add(finalChoice);
-                        renderOptions();
-                    }
-
-                    // 顯示最終慶祝結果卡片
-                    card.className = 'rounded-2xl p-5 text-center border-2 border-terracotta/40 bg-terracotta-light shadow-sm animate-pop-in';
-                    label.textContent = '🎉 決定就是這個！';
-                    label.className = 'text-xs font-bold tracking-wider mb-1 text-terracotta';
-                    text.textContent = finalChoice;
-
-                    addHistoryRecord('抽籤', finalChoice);
-
-                    state.isDrawing = false;
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            function safeStorageGet(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
                 }
-            }, 65);
-        }
-
-        // ==========================================
-        // 5. 模式二：猜拳決策邏輯
-        // ==========================================
-        function switchRpsSubmode(submode) {
-            if (state.isPlayingRps) return;
-            state.rpsSubmode = submode;
-
-            const btnManual = document.getElementById('subtab-manual');
-            const btnAuto = document.getElementById('subtab-auto');
-            const ctrlManual = document.getElementById('rps-controls-manual');
-            const ctrlAuto = document.getElementById('rps-controls-auto');
-            const leftLabel = document.getElementById('rps-left-label');
-            const rightLabel = document.getElementById('rps-right-label');
-            const banner = document.getElementById('rps-result-banner');
-
-            banner.classList.add('hidden');
-            document.getElementById('rps-left-hand').textContent = '✊';
-            document.getElementById('rps-right-hand').textContent = '✊';
-
-            if (submode === 'manual') {
-                btnManual.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-charcoal shadow-sm';
-                btnAuto.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all text-muted hover:text-charcoal';
-                ctrlManual.classList.remove('hidden');
-                ctrlAuto.classList.add('hidden');
-                leftLabel.textContent = '你 (選項 A)';
-                rightLabel.textContent = '電腦 (選項 B)';
-            } else {
-                btnAuto.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-charcoal shadow-sm';
-                btnManual.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all text-muted hover:text-charcoal';
-                ctrlAuto.classList.remove('hidden');
-                ctrlManual.classList.add('hidden');
-                leftLabel.textContent = '選項 A';
-                rightLabel.textContent = '選項 B';
             }
-        }
 
-        function getRpsOptionTexts() {
-            const optA = document.getElementById('rps-option-a').value.trim() || '選項 A';
-            const optB = document.getElementById('rps-option-b').value.trim() || '選項 B';
-            return { optA, optB };
-        }
+            function safeStorageSet(key, value) {
+                memoryStorage[key] = value;
+                try {
+                    window.localStorage.setItem(key, value);
+                } catch (e) {
+                    // 靜默退回記憶體儲存，不中斷程式
+                }
+            }
 
-        function judgeRps(moveA, moveB) {
-            if (moveA === moveB) return 'tie';
-            return RPS_MOVES[moveA].beats === moveB ? 'win' : 'lose';
-        }
+            var state = {
+                activeTab: 'draw',
+                options: ['要', '不要'],
+                drawCount: 1,
+                noRepeat: false,
+                drawnSet: new Set(),
+                isDrawing: false,
+                rpsSubmode: 'manual',
+                isPlayingRps: false,
+                history: [],
+                historyOpen: false
+            };
 
-        function setRpsButtonsDisabled(disabled) {
-            document.querySelectorAll('.rps-btn').forEach(btn => {
-                btn.disabled = disabled;
-                btn.classList.toggle('opacity-60', disabled);
-            });
-            const autoBtn = document.getElementById('btn-auto-rps');
-            autoBtn.disabled = disabled;
-            autoBtn.classList.toggle('opacity-70', disabled);
-        }
+            // ==========================================
+            // 2. DOM 元素參照
+            // ==========================================
+            var el = {
+                tabDraw: document.getElementById('tab-draw'),
+                tabRps: document.getElementById('tab-rps'),
+                panelDraw: document.getElementById('panel-draw'),
+                panelRps: document.getElementById('panel-rps'),
+                toastBox: document.getElementById('toast-box'),
 
-        // 子模式 A：親自猜拳
-        function playManualRps(userMove) {
-            if (state.isPlayingRps) return;
-            state.isPlayingRps = true;
-            setRpsButtonsDisabled(true);
+                optionCount: document.getElementById('option-count'),
+                btnResetDrawn: document.getElementById('btn-reset-drawn'),
+                btnClearOptions: document.getElementById('btn-clear-options'),
+                formAddOption: document.getElementById('form-add-option'),
+                optionInput: document.getElementById('option-input'),
+                optionsList: document.getElementById('options-list'),
 
-            const leftHand = document.getElementById('rps-left-hand');
-            const rightHand = document.getElementById('rps-right-hand');
-            const banner = document.getElementById('rps-result-banner');
-            const statusEl = document.getElementById('rps-result-status');
-            const choiceEl = document.getElementById('rps-result-choice');
+                availableCountHint: document.getElementById('available-count-hint'),
+                drawCountControl: document.getElementById('draw-count-control'),
+                btnDrawMinus: document.getElementById('btn-draw-minus'),
+                drawCountInput: document.getElementById('draw-count-input'),
+                btnDrawPlus: document.getElementById('btn-draw-plus'),
+                drawCountError: document.getElementById('draw-count-error'),
+                toggleNoRepeat: document.getElementById('toggle-no-repeat'),
 
-            banner.classList.add('hidden');
-            leftHand.textContent = '✊';
-            rightHand.textContent = '✊';
-            leftHand.classList.add('animate-shake');
-            rightHand.classList.add('animate-shake');
+                drawResultCard: document.getElementById('draw-result-card'),
+                drawResultLabel: document.getElementById('draw-result-label'),
+                drawResultContent: document.getElementById('draw-result-content'),
+                btnStartDraw: document.getElementById('btn-start-draw'),
 
-            setTimeout(() => {
-                leftHand.classList.remove('animate-shake');
-                rightHand.classList.remove('animate-shake');
+                rpsOptionA: document.getElementById('rps-option-a'),
+                rpsOptionB: document.getElementById('rps-option-b'),
+                subtabManual: document.getElementById('subtab-manual'),
+                subtabAuto: document.getElementById('subtab-auto'),
+                rpsLeftLabel: document.getElementById('rps-left-label'),
+                rpsRightLabel: document.getElementById('rps-right-label'),
+                rpsLeftHand: document.getElementById('rps-left-hand'),
+                rpsRightHand: document.getElementById('rps-right-hand'),
+                rpsResultBanner: document.getElementById('rps-result-banner'),
+                rpsResultStatus: document.getElementById('rps-result-status'),
+                rpsResultChoice: document.getElementById('rps-result-choice'),
+                rpsControlsManual: document.getElementById('rps-controls-manual'),
+                rpsControlsAuto: document.getElementById('rps-controls-auto'),
+                btnAutoRps: document.getElementById('btn-auto-rps'),
 
-                const compMove = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
-                leftHand.textContent = RPS_MOVES[userMove].emoji;
-                rightHand.textContent = RPS_MOVES[compMove].emoji;
+                btnToggleHistory: document.getElementById('btn-toggle-history'),
+                historyBadge: document.getElementById('history-badge'),
+                historyChevron: document.getElementById('history-chevron'),
+                historyContent: document.getElementById('history-content'),
+                historyList: document.getElementById('history-list'),
+                btnClearHistory: document.getElementById('btn-clear-history')
+            };
 
-                const outcome = judgeRps(userMove, compMove);
-                const { optA, optB } = getRpsOptionTexts();
+            // ==========================================
+            // 3. 工具函式與資料讀寫
+            // ==========================================
+            function escapeHtml(str) {
+                var div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
 
-                banner.classList.remove('hidden');
-                banner.classList.remove('animate-pop-in');
-                void banner.offsetWidth; // 觸發重繪以重播動畫
-                banner.classList.add('animate-pop-in');
+            var toastTimer = null;
+            function showToast(message) {
+                el.toastBox.textContent = message;
+                el.toastBox.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    el.toastBox.classList.add('hidden');
+                }, 2600);
+            }
 
-                if (outcome === 'win') {
-                    statusEl.textContent = '🎉 你贏了！選擇選項 A';
-                    statusEl.className = 'text-xs font-bold tracking-wide text-sage';
-                    choiceEl.textContent = optA;
-                    addHistoryRecord('猜拳', optA);
-                } else if (outcome === 'lose') {
-                    statusEl.textContent = '😅 你輸了！選擇選項 B';
-                    statusEl.className = 'text-xs font-bold tracking-wide text-terracotta';
-                    choiceEl.textContent = optB;
-                    addHistoryRecord('猜拳', optB);
+            var drawErrorTimer = null;
+            function showDrawCountError(message) {
+                el.drawCountError.textContent = '⚠️ ' + message;
+                el.drawCountError.classList.remove('hidden');
+
+                // 觸發震動與紅框提醒
+                el.drawCountControl.classList.add('border-red-400', 'bg-red-50/40');
+                el.drawCountControl.classList.remove('animate-shake-error');
+                void el.drawCountControl.offsetWidth;
+                el.drawCountControl.classList.add('animate-shake-error');
+
+                clearTimeout(drawErrorTimer);
+                drawErrorTimer = setTimeout(function () {
+                    el.drawCountError.classList.add('hidden');
+                    el.drawCountControl.classList.remove('border-red-400', 'bg-red-50/40', 'animate-shake-error');
+                }, 3200);
+            }
+
+            function hideDrawCountError() {
+                clearTimeout(drawErrorTimer);
+                el.drawCountError.classList.add('hidden');
+                el.drawCountControl.classList.remove('border-red-400', 'bg-red-50/40', 'animate-shake-error');
+            }
+
+            function loadFromStorage() {
+                try {
+                    var savedOptions = safeStorageGet(STORAGE_KEY_OPTIONS);
+                    if (savedOptions) {
+                        var parsed = JSON.parse(savedOptions);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            state.options = parsed;
+                        }
+                    }
+                    var savedHistory = safeStorageGet(STORAGE_KEY_HISTORY);
+                    if (savedHistory) {
+                        var parsedHistory = JSON.parse(savedHistory);
+                        if (Array.isArray(parsedHistory)) {
+                            state.history = parsedHistory.slice(0, 5);
+                        }
+                    }
+                } catch (e) {
+                    console.warn('資料解析失敗，改用預設值:', e);
+                }
+            }
+
+            function saveOptionsToStorage() {
+                try {
+                    safeStorageSet(STORAGE_KEY_OPTIONS, JSON.stringify(state.options));
+                } catch (e) {
+                    console.warn('無法儲存選項:', e);
+                }
+            }
+
+            function saveHistoryToStorage() {
+                try {
+                    safeStorageSet(STORAGE_KEY_HISTORY, JSON.stringify(state.history));
+                } catch (e) {
+                    console.warn('無法儲存紀錄:', e);
+                }
+            }
+
+            // ==========================================
+            // 4. 分頁切換與最近決定紀錄
+            // ==========================================
+            function switchTab(tab) {
+                state.activeTab = tab;
+                if (tab === 'draw') {
+                    el.tabDraw.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-charcoal shadow-sm';
+                    el.tabDraw.setAttribute('aria-selected', 'true');
+                    el.tabRps.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-muted hover:text-charcoal';
+                    el.tabRps.setAttribute('aria-selected', 'false');
+                    el.panelDraw.classList.remove('hidden');
+                    el.panelRps.classList.add('hidden');
                 } else {
-                    statusEl.textContent = '🤝 平手！';
-                    statusEl.className = 'text-xs font-bold tracking-wide text-muted';
-                    choiceEl.textContent = '平手，再來一次！';
+                    el.tabRps.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-charcoal shadow-sm';
+                    el.tabRps.setAttribute('aria-selected', 'true');
+                    el.tabDraw.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-muted hover:text-charcoal';
+                    el.tabDraw.setAttribute('aria-selected', 'false');
+                    el.panelRps.classList.remove('hidden');
+                    el.panelDraw.classList.add('hidden');
+                }
+            }
+
+            function addHistoryRecord(modeLabel, resultText) {
+                var now = new Date();
+                var hh = String(now.getHours()).padStart(2, '0');
+                var mm = String(now.getMinutes()).padStart(2, '0');
+                state.history.unshift({
+                    mode: modeLabel,
+                    result: resultText,
+                    time: hh + ':' + mm
+                });
+                if (state.history.length > 5) {
+                    state.history = state.history.slice(0, 5);
+                }
+                saveHistoryToStorage();
+                renderHistory();
+            }
+
+            function renderHistory() {
+                el.historyBadge.textContent = String(state.history.length);
+                if (state.history.length === 0) {
+                    el.historyList.innerHTML = '<li class="text-xs text-muted text-center py-2">尚無決定紀錄</li>';
+                    return;
+                }
+                el.historyList.innerHTML = state.history.map(function (item) {
+                    return (
+                        '<li class="flex items-center justify-between gap-2 py-1 border-b border-sand/40 last:border-0">' +
+                            '<div class="flex items-center gap-2 min-w-0">' +
+                                '<span class="text-[11px] px-2 py-0.5 rounded-md bg-cream border border-sand text-muted shrink-0">' + escapeHtml(item.mode) + '</span>' +
+                                '<span class="font-medium text-charcoal truncate">' + escapeHtml(item.result) + '</span>' +
+                            '</div>' +
+                            '<span class="text-xs text-muted shrink-0">' + escapeHtml(item.time) + '</span>' +
+                        '</li>'
+                    );
+                }).join('');
+            }
+
+            // ==========================================
+            // 5. 模式一：抽籤決定與數量檢查邏輯
+            // ==========================================
+            function getAvailablePool() {
+                if (state.noRepeat) {
+                    return state.options.filter(function (opt) {
+                        return !state.drawnSet.has(opt);
+                    });
+                }
+                return state.options.slice();
+            }
+
+            // 更新「可抽數量提示」並依上限自動校正 drawCount
+            function syncDrawCountBounds(notifyIfClamped) {
+                var pool = getAvailablePool();
+                var maxCount = pool.length;
+
+                if (state.noRepeat) {
+                    el.availableCountHint.textContent = '剩餘 ' + maxCount + ' 個可抽';
+                } else {
+                    el.availableCountHint.textContent = '共 ' + maxCount + ' 個選項';
                 }
 
-                state.isPlayingRps = false;
-                setRpsButtonsDisabled(false);
-            }, 600);
-        }
+                el.drawCountInput.max = String(Math.max(1, maxCount));
 
-        // 子模式 B：自動猜拳對決 (遇到平手自動重賽)
-        function playAutoRps() {
-            if (state.isPlayingRps) return;
-            state.isPlayingRps = true;
-            setRpsButtonsDisabled(true);
-
-            const leftHand = document.getElementById('rps-left-hand');
-            const rightHand = document.getElementById('rps-right-hand');
-            const banner = document.getElementById('rps-result-banner');
-            const statusEl = document.getElementById('rps-result-status');
-            const choiceEl = document.getElementById('rps-result-choice');
-
-            function runRound() {
-                leftHand.textContent = '✊';
-                rightHand.textContent = '✊';
-                leftHand.classList.add('animate-shake');
-                rightHand.classList.add('animate-shake');
-                banner.classList.add('hidden');
-
-                setTimeout(() => {
-                    leftHand.classList.remove('animate-shake');
-                    rightHand.classList.remove('animate-shake');
-
-                    const moveA = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
-                    const moveB = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
-                    leftHand.textContent = RPS_MOVES[moveA].emoji;
-                    rightHand.textContent = RPS_MOVES[moveB].emoji;
-
-                    const outcome = judgeRps(moveA, moveB);
-                    const { optA, optB } = getRpsOptionTexts();
-
-                    banner.classList.remove('hidden');
-                    banner.classList.remove('animate-pop-in');
-                    void banner.offsetWidth;
-                    banner.classList.add('animate-pop-in');
-
-                    if (outcome === 'tie') {
-                        statusEl.textContent = '🤝 平手！';
-                        statusEl.className = 'text-xs font-bold tracking-wide text-muted';
-                        choiceEl.textContent = '自動重賽中...';
-                        setTimeout(runRound, 650);
-                        return;
+                if (maxCount === 0) {
+                    state.drawCount = 1;
+                    el.drawCountInput.value = '1';
+                } else if (state.drawCount > maxCount) {
+                    state.drawCount = maxCount;
+                    el.drawCountInput.value = String(maxCount);
+                    if (notifyIfClamped) {
+                        showDrawCountError('可抽選項只剩 ' + maxCount + ' 個，已自動將抽出數量調整為 ' + maxCount + '。');
                     }
+                } else if (state.drawCount < 1) {
+                    state.drawCount = 1;
+                    el.drawCountInput.value = '1';
+                } else {
+                    el.drawCountInput.value = String(state.drawCount);
+                }
+
+                // 按鈕視覺狀態提示
+                el.btnDrawMinus.classList.toggle('opacity-40', state.drawCount <= 1);
+                el.btnDrawPlus.classList.toggle('opacity-40', maxCount === 0 || state.drawCount >= maxCount);
+            }
+
+            // 驗證並設定新的抽出數量
+            function validateAndSetDrawCount(rawValue) {
+                var pool = getAvailablePool();
+                var maxCount = pool.length;
+                var parsed = parseInt(rawValue, 10);
+
+                if (maxCount === 0) {
+                    state.drawCount = 1;
+                    el.drawCountInput.value = '1';
+                    showDrawCountError('目前沒有可抽的選項，請先新增選項或重置籤筒。');
+                    return false;
+                }
+
+                if (isNaN(parsed) || parsed < 1) {
+                    state.drawCount = 1;
+                    el.drawCountInput.value = '1';
+                    showDrawCountError('抽出數量最少必須為 1 個。');
+                    return false;
+                }
+
+                if (parsed > maxCount) {
+                    state.drawCount = maxCount;
+                    el.drawCountInput.value = String(maxCount);
+                    showDrawCountError('抽出數量不可大於目前可抽選項數（上限 ' + maxCount + ' 個），已自動修正為 ' + maxCount + '。');
+                    return false;
+                }
+
+                state.drawCount = parsed;
+                el.drawCountInput.value = String(parsed);
+                hideDrawCountError();
+                syncDrawCountBounds(false);
+                return true;
+            }
+
+            function renderOptions() {
+                el.optionCount.textContent = String(state.options.length);
+                el.btnResetDrawn.classList.toggle('hidden', !state.noRepeat || state.drawnSet.size === 0);
+
+                if (state.options.length === 0) {
+                    el.optionsList.innerHTML = '<span class="text-xs text-muted py-1">目前沒有選項，請在上方輸入或點擊預設按鈕。</span>';
+                    syncDrawCountBounds(false);
+                    return;
+                }
+
+                el.optionsList.innerHTML = state.options.map(function (opt, idx) {
+                    var isDrawn = state.noRepeat && state.drawnSet.has(opt);
+                    var chipStyle = isDrawn
+                        ? 'bg-sand/50 text-muted line-through border-sand'
+                        : 'bg-cream text-charcoal border-sand hover:border-terracotta/40';
+                    return (
+                        '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ' + chipStyle + '">' +
+                            '<span>' + escapeHtml(opt) + '</span>' +
+                            '<button type="button" data-remove-index="' + idx + '" aria-label="移除選項" class="remove-option-btn w-4 h-4 rounded-full flex items-center justify-center text-muted hover:text-terracotta hover:bg-white/80 transition-colors text-xs leading-none">✕</button>' +
+                        '</span>'
+                    );
+                }).join('');
+
+                syncDrawCountBounds(false);
+            }
+
+            // Fisher-Yates 洗牌演算法，安全抽出不重複的 count 個項目
+            function sampleWithoutReplacement(arr, count) {
+                var copy = arr.slice();
+                for (var i = copy.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var temp = copy[i];
+                    copy[i] = copy[j];
+                    copy[j] = temp;
+                }
+                return copy.slice(0, count);
+            }
+
+            // 渲染抽籤結果（支援單筆大字與多筆編號卡片）
+            function renderDrawResults(items, isFinal) {
+                if (items.length === 1) {
+                    el.drawResultContent.innerHTML =
+                        '<div class="text-2xl sm:text-3xl font-bold text-charcoal break-words">' +
+                        escapeHtml(items[0]) +
+                        '</div>';
+                } else {
+                    var itemBg = isFinal ? 'bg-white border-terracotta/25 shadow-sm' : 'bg-white/70 border-sand';
+                    var badgeBg = isFinal ? 'bg-terracotta text-white' : 'bg-sand text-muted';
+                    el.drawResultContent.innerHTML =
+                        '<div class="grid grid-cols-1 gap-2 text-left">' +
+                        items.map(function (item, idx) {
+                            return (
+                                '<div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border ' + itemBg + '">' +
+                                    '<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ' + badgeBg + '">' + (idx + 1) + '</span>' +
+                                    '<span class="font-bold text-base text-charcoal break-words">' + escapeHtml(item) + '</span>' +
+                                '</div>'
+                            );
+                        }).join('') +
+                        '</div>';
+                }
+            }
+
+            function startDraw() {
+                if (state.isDrawing) return;
+
+                var pool = getAvailablePool();
+
+                if (state.options.length === 0) {
+                    showToast('請先新增至少 1 個選項再抽籤喔！');
+                    return;
+                }
+
+                if (pool.length === 0) {
+                    showToast('所有選項都已經抽過了，請點擊「重置籤筒」再繼續！');
+                    return;
+                }
+
+                // 開獎前再次嚴格驗證抽出數量
+                if (!validateAndSetDrawCount(el.drawCountInput.value)) {
+                    return;
+                }
+
+                var countToDraw = state.drawCount;
+                if (countToDraw > pool.length) {
+                    showDrawCountError('抽出數量（' + countToDraw + '）不可大於目前可抽選項數（' + pool.length + '）！');
+                    syncDrawCountBounds(false);
+                    return;
+                }
+
+                state.isDrawing = true;
+                el.btnStartDraw.disabled = true;
+                el.btnStartDraw.classList.add('opacity-70', 'cursor-not-allowed');
+
+                el.drawResultCard.className = 'rounded-2xl p-5 text-center border bg-cream border-sand animate-slot';
+                el.drawResultLabel.textContent = countToDraw > 1 ? '正在抽出 ' + countToDraw + ' 個選項...' : '抽籤中...';
+                el.drawResultLabel.className = 'text-xs font-semibold tracking-wider uppercase mb-2 text-muted';
+
+                var ticks = 0;
+                var totalTicks = 16;
+                var interval = setInterval(function () {
+                    var previewItems = sampleWithoutReplacement(pool, countToDraw);
+                    renderDrawResults(previewItems, false);
+                    ticks++;
+
+                    if (ticks >= totalTicks) {
+                        clearInterval(interval);
+                        var finalChoices = sampleWithoutReplacement(pool, countToDraw);
+
+                        if (state.noRepeat) {
+                            finalChoices.forEach(function (item) {
+                                state.drawnSet.add(item);
+                            });
+                            renderOptions();
+                            syncDrawCountBounds(false);
+                        }
+
+                        el.drawResultCard.className = 'rounded-2xl p-5 text-center border-2 border-terracotta/40 bg-terracotta-light shadow-sm animate-pop-in';
+                        el.drawResultLabel.textContent = countToDraw > 1 ? '🎉 抽出的 ' + countToDraw + ' 個結果！' : '🎉 決定就是這個！';
+                        el.drawResultLabel.className = 'text-xs font-bold tracking-wider mb-2.5 text-terracotta';
+                        renderDrawResults(finalChoices, true);
+
+                        addHistoryRecord(countToDraw > 1 ? '抽籤(' + countToDraw + ')' : '抽籤', finalChoices.join('、'));
+
+                        state.isDrawing = false;
+                        el.btnStartDraw.disabled = false;
+                        el.btnStartDraw.classList.remove('opacity-70', 'cursor-not-allowed');
+                    }
+                }, 65);
+            }
+
+            // ==========================================
+            // 6. 模式二：猜拳決策邏輯
+            // ==========================================
+            function switchRpsSubmode(submode) {
+                if (state.isPlayingRps) return;
+                state.rpsSubmode = submode;
+
+                el.rpsResultBanner.classList.add('hidden');
+                el.rpsLeftHand.textContent = '✊';
+                el.rpsRightHand.textContent = '✊';
+
+                if (submode === 'manual') {
+                    el.subtabManual.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-charcoal shadow-sm';
+                    el.subtabAuto.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all text-muted hover:text-charcoal';
+                    el.rpsControlsManual.classList.remove('hidden');
+                    el.rpsControlsAuto.classList.add('hidden');
+                    el.rpsLeftLabel.textContent = '你 (選項 A)';
+                    el.rpsRightLabel.textContent = '電腦 (選項 B)';
+                } else {
+                    el.subtabAuto.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-charcoal shadow-sm';
+                    el.subtabManual.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all text-muted hover:text-charcoal';
+                    el.rpsControlsAuto.classList.remove('hidden');
+                    el.rpsControlsManual.classList.add('hidden');
+                    el.rpsLeftLabel.textContent = '選項 A';
+                    el.rpsRightLabel.textContent = '選項 B';
+                }
+            }
+
+            function getRpsOptionTexts() {
+                return {
+                    optA: el.rpsOptionA.value.trim() || '選項 A',
+                    optB: el.rpsOptionB.value.trim() || '選項 B'
+                };
+            }
+
+            function judgeRps(moveA, moveB) {
+                if (moveA === moveB) return 'tie';
+                return RPS_MOVES[moveA].beats === moveB ? 'win' : 'lose';
+            }
+
+            function setRpsButtonsDisabled(disabled) {
+                document.querySelectorAll('.rps-btn').forEach(function (btn) {
+                    btn.disabled = disabled;
+                    btn.classList.toggle('opacity-60', disabled);
+                });
+                el.btnAutoRps.disabled = disabled;
+                el.btnAutoRps.classList.toggle('opacity-70', disabled);
+            }
+
+            function playManualRps(userMove) {
+                if (state.isPlayingRps) return;
+                state.isPlayingRps = true;
+                setRpsButtonsDisabled(true);
+
+                el.rpsResultBanner.classList.add('hidden');
+                el.rpsLeftHand.textContent = '✊';
+                el.rpsRightHand.textContent = '✊';
+                el.rpsLeftHand.classList.add('animate-shake');
+                el.rpsRightHand.classList.add('animate-shake');
+
+                setTimeout(function () {
+                    el.rpsLeftHand.classList.remove('animate-shake');
+                    el.rpsRightHand.classList.remove('animate-shake');
+
+                    var compMove = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
+                    el.rpsLeftHand.textContent = RPS_MOVES[userMove].emoji;
+                    el.rpsRightHand.textContent = RPS_MOVES[compMove].emoji;
+
+                    var outcome = judgeRps(userMove, compMove);
+                    var texts = getRpsOptionTexts();
+
+                    el.rpsResultBanner.classList.remove('hidden', 'animate-pop-in');
+                    void el.rpsResultBanner.offsetWidth;
+                    el.rpsResultBanner.classList.add('animate-pop-in');
 
                     if (outcome === 'win') {
-                        statusEl.textContent = '🏆 選項 A 獲勝！';
-                        statusEl.className = 'text-xs font-bold tracking-wide text-sage';
-                        choiceEl.textContent = optA;
-                        addHistoryRecord('自動猜拳', optA);
+                        el.rpsResultStatus.textContent = '🎉 你贏了！選擇選項 A';
+                        el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-sage';
+                        el.rpsResultChoice.textContent = texts.optA;
+                        addHistoryRecord('猜拳', texts.optA);
+                    } else if (outcome === 'lose') {
+                        el.rpsResultStatus.textContent = '😅 你輸了！選擇選項 B';
+                        el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-terracotta';
+                        el.rpsResultChoice.textContent = texts.optB;
+                        addHistoryRecord('猜拳', texts.optB);
                     } else {
-                        statusEl.textContent = '🏆 選項 B 獲勝！';
-                        statusEl.className = 'text-xs font-bold tracking-wide text-terracotta';
-                        choiceEl.textContent = optB;
-                        addHistoryRecord('自動猜拳', optB);
+                        el.rpsResultStatus.textContent = '🤝 平手！';
+                        el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-muted';
+                        el.rpsResultChoice.textContent = '平手，再來一次！';
                     }
 
                     state.isPlayingRps = false;
                     setRpsButtonsDisabled(false);
-                }, 550);
+                }, 600);
             }
 
-            runRound();
-        }
+            function playAutoRps() {
+                if (state.isPlayingRps) return;
+                state.isPlayingRps = true;
+                setRpsButtonsDisabled(true);
 
-        // 啟動應用程式
-        window.addEventListener('DOMContentLoaded', initApp);
+                function runRound() {
+                    el.rpsLeftHand.textContent = '✊';
+                    el.rpsRightHand.textContent = '✊';
+                    el.rpsLeftHand.classList.add('animate-shake');
+                    el.rpsRightHand.classList.add('animate-shake');
+                    el.rpsResultBanner.classList.add('hidden');
+
+                    setTimeout(function () {
+                        el.rpsLeftHand.classList.remove('animate-shake');
+                        el.rpsRightHand.classList.remove('animate-shake');
+
+                        var moveA = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
+                        var moveB = RPS_KEYS[Math.floor(Math.random() * RPS_KEYS.length)];
+                        el.rpsLeftHand.textContent = RPS_MOVES[moveA].emoji;
+                        el.rpsRightHand.textContent = RPS_MOVES[moveB].emoji;
+
+                        var outcome = judgeRps(moveA, moveB);
+                        var texts = getRpsOptionTexts();
+
+                        el.rpsResultBanner.classList.remove('hidden', 'animate-pop-in');
+                        void el.rpsResultBanner.offsetWidth;
+                        el.rpsResultBanner.classList.add('animate-pop-in');
+
+                        if (outcome === 'tie') {
+                            el.rpsResultStatus.textContent = '🤝 平手！';
+                            el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-muted';
+                            el.rpsResultChoice.textContent = '自動重賽中...';
+                            setTimeout(runRound, 650);
+                            return;
+                        }
+
+                        if (outcome === 'win') {
+                            el.rpsResultStatus.textContent = '🏆 選項 A 獲勝！';
+                            el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-sage';
+                            el.rpsResultChoice.textContent = texts.optA;
+                            addHistoryRecord('自動猜拳', texts.optA);
+                        } else {
+                            el.rpsResultStatus.textContent = '🏆 選項 B 獲勝！';
+                            el.rpsResultStatus.className = 'text-xs font-bold tracking-wide text-terracotta';
+                            el.rpsResultChoice.textContent = texts.optB;
+                            addHistoryRecord('自動猜拳', texts.optB);
+                        }
+
+                        state.isPlayingRps = false;
+                        setRpsButtonsDisabled(false);
+                    }, 550);
+                }
+
+                runRound();
+            }
+
+            // ==========================================
+            // 7. 統一綁定所有事件監聽器 (無 inline onclick)
+            // ==========================================
+            el.tabDraw.addEventListener('click', function () { switchTab('draw'); });
+            el.tabRps.addEventListener('click', function () { switchTab('rps'); });
+
+            // 快速預設按鈕
+            document.querySelectorAll('.preset-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (state.isDrawing) return;
+                    var key = btn.getAttribute('data-preset');
+                    if (PRESETS[key]) {
+                        state.options = PRESETS[key].slice();
+                        state.drawnSet.clear();
+                        el.drawResultCard.classList.add('hidden');
+                        saveOptionsToStorage();
+                        renderOptions();
+                        syncDrawCountBounds(true);
+                    }
+                });
+            });
+
+            // 新增選項表單
+            el.formAddOption.addEventListener('submit', function (event) {
+                event.preventDefault();
+                var val = el.optionInput.value.trim();
+                if (!val) return;
+                if (state.options.indexOf(val) !== -1) {
+                    showToast('這個選項已經在清單裡囉！');
+                    el.optionInput.select();
+                    return;
+                }
+                state.options.push(val);
+                el.optionInput.value = '';
+                saveOptionsToStorage();
+                renderOptions();
+                hideDrawCountError();
+            });
+
+            // 事件委派：移除單一選項 (使用 data-remove-index 避免引號跳脫問題)
+            el.optionsList.addEventListener('click', function (event) {
+                var target = event.target.closest('.remove-option-btn');
+                if (!target || state.isDrawing) return;
+                var idx = parseInt(target.getAttribute('data-remove-index'), 10);
+                if (!isNaN(idx) && idx >= 0 && idx < state.options.length) {
+                    var removed = state.options[idx];
+                    state.options.splice(idx, 1);
+                    state.drawnSet.delete(removed);
+                    saveOptionsToStorage();
+                    renderOptions();
+                    syncDrawCountBounds(true);
+                }
+            });
+
+            // 清空選項與重置籤筒
+            el.btnClearOptions.addEventListener('click', function () {
+                if (state.isDrawing) return;
+                state.options = [];
+                state.drawnSet.clear();
+                el.drawResultCard.classList.add('hidden');
+                saveOptionsToStorage();
+                renderOptions();
+                hideDrawCountError();
+            });
+
+            el.btnResetDrawn.addEventListener('click', function () {
+                state.drawnSet.clear();
+                renderOptions();
+                hideDrawCountError();
+                showToast('已重置所有抽籤選項！');
+            });
+
+            // 抽出數量加減與手動輸入防呆
+            el.btnDrawMinus.addEventListener('click', function () {
+                if (state.isDrawing) return;
+                validateAndSetDrawCount(state.drawCount - 1);
+            });
+
+            el.btnDrawPlus.addEventListener('click', function () {
+                if (state.isDrawing) return;
+                validateAndSetDrawCount(state.drawCount + 1);
+            });
+
+            el.drawCountInput.addEventListener('change', function () {
+                validateAndSetDrawCount(el.drawCountInput.value);
+            });
+
+            el.drawCountInput.addEventListener('input', function () {
+                var val = el.drawCountInput.value.trim();
+                if (val === '') return;
+                var parsed = parseInt(val, 10);
+                var maxCount = getAvailablePool().length;
+                if (!isNaN(parsed) && maxCount > 0 && parsed > maxCount) {
+                    validateAndSetDrawCount(parsed);
+                }
+            });
+
+            // 抽中後不重複開關
+            el.toggleNoRepeat.addEventListener('change', function () {
+                state.noRepeat = el.toggleNoRepeat.checked;
+                if (!state.noRepeat) {
+                    state.drawnSet.clear();
+                }
+                renderOptions();
+                syncDrawCountBounds(true);
+            });
+
+            // 開始抽籤
+            el.btnStartDraw.addEventListener('click', startDraw);
+
+            // 猜拳子模式與出拳按鈕
+            el.subtabManual.addEventListener('click', function () { switchRpsSubmode('manual'); });
+            el.subtabAuto.addEventListener('click', function () { switchRpsSubmode('auto'); });
+
+            document.querySelectorAll('.rps-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var move = btn.getAttribute('data-move');
+                    if (move) playManualRps(move);
+                });
+            });
+
+            el.btnAutoRps.addEventListener('click', playAutoRps);
+
+            // 最近決定紀錄摺疊與清除
+            el.btnToggleHistory.addEventListener('click', function () {
+                state.historyOpen = !state.historyOpen;
+                el.historyContent.classList.toggle('hidden', !state.historyOpen);
+                el.historyChevron.style.transform = state.historyOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            });
+
+            el.btnClearHistory.addEventListener('click', function () {
+                state.history = [];
+                saveHistoryToStorage();
+                renderHistory();
+            });
+
+            // ==========================================
+            // 8. 啟動初始化
+            // ==========================================
+            loadFromStorage();
+            renderOptions();
+            renderHistory();
+        });
     </script>
 </body>
 </html>
