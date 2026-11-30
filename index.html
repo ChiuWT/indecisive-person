@@ -2,8 +2,153 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>決策小幫手（懶人TinaC製作）</title>
+
+    <!-- iOS Safari 與 Android Chrome 全螢幕獨立 App 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="決策小幫手">
+    <meta name="application-name" content="決策小幫手">
+    <meta name="theme-color" content="#FAF8F5">
+
+    <!-- 即時生成專屬桌面圖示 (180x180 / 512x512 PNG) 與 Web App Manifest -->
+    <script>
+        (function setupAppIconsAndManifest() {
+            try {
+                function createAppIconDataUrl(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const s = size / 512; // 基準縮放比例
+
+                    // 1. 暖珊瑚橘漸層背景
+                    const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                    bgGrad.addColorStop(0, '#F38D68');
+                    bgGrad.addColorStop(1, '#E86F52');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    // 2. 柔和光暈裝飾圓
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                    ctx.beginPath();
+                    ctx.arc(size * 0.82, size * 0.18, 120 * s, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 3. 繪製籤筒內的抽籤竹籤 (三支傾斜角度)
+                    function drawStick(angleDeg, offsetX, stickHeight, isWinner) {
+                        ctx.save();
+                        ctx.translate(256 * s + offsetX * s, 265 * s);
+                        ctx.rotate((angleDeg * Math.PI) / 180);
+
+                        // 籤身
+                        ctx.fillStyle = isWinner ? '#FFFDF9' : '#F4E6D8';
+                        ctx.beginPath();
+                        ctx.roundRect(-18 * s, -stickHeight * s, 36 * s, stickHeight * s, 12 * s);
+                        ctx.fill();
+
+                        // 籤頭色帶標記
+                        ctx.fillStyle = isWinner ? '#5B8E7D' : '#D98A6C';
+                        ctx.beginPath();
+                        ctx.roundRect(-18 * s, (-stickHeight + 16) * s, 36 * s, 20 * s, 4 * s);
+                        ctx.fill();
+
+                        ctx.restore();
+                    }
+
+                    drawStick(-18, -32, 168, false);
+                    drawStick(17, 34, 164, false);
+                    drawStick(2, 0, 198, true); // 中間幸運籤
+
+                    // 4. 繪製前景質感籤筒主體
+                    ctx.save();
+                    const cupGrad = ctx.createLinearGradient(160 * s, 235 * s, 352 * s, 415 * s);
+                    cupGrad.addColorStop(0, '#FFFFFF');
+                    cupGrad.addColorStop(1, '#F7F1E8');
+                    ctx.fillStyle = cupGrad;
+                    ctx.shadowColor = 'rgba(130, 50, 30, 0.22)';
+                    ctx.shadowBlur = 24 * s;
+                    ctx.shadowOffsetY = 12 * s;
+
+                    ctx.beginPath();
+                    ctx.roundRect(166 * s, 236 * s, 180 * s, 178 * s, [18 * s, 18 * s, 42 * s, 42 * s]);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 籤筒腰帶裝飾線
+                    ctx.fillStyle = '#E86F52';
+                    ctx.beginPath();
+                    ctx.roundRect(184 * s, 268 * s, 144 * s, 12 * s, 6 * s);
+                    ctx.fill();
+
+                    // 5. 繪製閃亮決策四角星
+                    function drawSparkle(cx, cy, r) {
+                        ctx.save();
+                        ctx.fillStyle = '#FFFDF7';
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy - r);
+                        ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+                        ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+                        ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+                        ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    drawSparkle(128 * s, 136 * s, 26 * s);
+                    drawSparkle(388 * s, 168 * s, 18 * s);
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon180 = createAppIconDataUrl(180);
+                const icon512 = createAppIconDataUrl(512);
+
+                // 注入 iOS Apple Touch Icon
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.sizes = '180x180';
+                appleIcon.href = icon180;
+                document.head.appendChild(appleIcon);
+
+                // 注入一般網頁 Favicon
+                const favIcon = document.createElement('link');
+                favIcon.rel = 'icon';
+                favIcon.type = 'image/png';
+                favIcon.href = icon180;
+                document.head.appendChild(favIcon);
+
+                // 動態建立 Android / PWA Web App Manifest
+                const manifest = {
+                    name: '決策小幫手',
+                    short_name: '決策小幫手',
+                    description: '拿不定主意嗎？用抽籤或猜拳快速做決定',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#FAF8F5',
+                    theme_color: '#FAF8F5',
+                    icons: [
+                        { src: icon180, sizes: '180x180', type: 'image/png' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = manifestUrl;
+                document.head.appendChild(manifestLink);
+            } catch (err) {
+                console.warn('圖示與 Manifest 初始化略過:', err);
+            }
+        })();
+    </script>
+
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts: Inter 與 Noto Sans TC -->
@@ -17,18 +162,18 @@
             theme: {
                 extend: {
                     colors: {
-                        cream: '#F8F7F4',
+                        cream: '#FAF8F5',
                         charcoal: '#2D2D2A',
                         muted: '#6E6D68',
                         terracotta: {
-                            DEFAULT: '#D97757',
-                            hover: '#C56546',
-                            light: '#FDF3EF',
+                            DEFAULT: '#E86F52',
+                            hover: '#D65D40',
+                            light: '#FDF3F0',
                         },
                         sage: {
-                            DEFAULT: '#5B8C75',
-                            hover: '#4B7762',
-                            light: '#EFF6F2',
+                            DEFAULT: '#5B8E7D',
+                            hover: '#4B7A6B',
+                            light: '#EFF6F3',
                         },
                         sand: '#E8E5DF',
                     },
@@ -40,12 +185,16 @@
         }
     </script>
 
-    <!-- 細緻的動畫效果 -->
+    <!-- 細緻的動畫效果與 iPhone 全螢幕安全區域留白 -->
     <style>
         body {
-            background-color: #F8F7F4;
+            background-color: #FAF8F5;
             color: #2D2D2A;
             -webkit-tap-highlight-color: transparent;
+            padding-top: calc(1.5rem + env(safe-area-inset-top));
+            padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+            padding-left: calc(1rem + env(safe-area-inset-left));
+            padding-right: calc(1rem + env(safe-area-inset-right));
         }
 
         /* 結果彈出動畫 */
@@ -90,7 +239,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center px-4 py-6 sm:py-10 font-sans antialiased selection:bg-terracotta/20">
+<body class="min-h-screen flex flex-col items-center font-sans antialiased selection:bg-terracotta/20">
 
     <!-- 主容器 -->
     <main class="w-full max-w-md flex flex-col gap-5">
@@ -162,7 +311,7 @@
                     </label>
                     <div class="flex items-center gap-3">
                         <button id="btn-reset-drawn" type="button" onclick="resetDrawnOptions()" class="hidden text-xs font-medium text-sage hover:underline">
-                            重置已抽中
+                            重置籤筒
                         </button>
                         <button type="button" onclick="clearOptions()" class="text-xs font-medium text-muted hover:text-terracotta transition-colors">
                             清空
@@ -240,7 +389,7 @@
                     <input
                         id="rps-option-a"
                         type="text"
-                        value="就這麼決定！"
+                        value="今天就這樣決定"
                         maxlength="30"
                         class="w-full bg-sage-light/60 border border-sage/30 rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-sage/40 transition-all"
                     />
@@ -253,7 +402,7 @@
                     <input
                         id="rps-option-b"
                         type="text"
-                        value="先不要 / 選另一個"
+                        value="再想一下"
                         maxlength="30"
                         class="w-full bg-terracotta-light/60 border border-terracotta/30 rounded-xl px-3 py-2 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-terracotta/40 transition-all"
                     />
