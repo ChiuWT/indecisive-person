@@ -395,10 +395,15 @@
     /* 猜拳模式 */
     .rps-inputs {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       gap: 8px;
       align-items: center;
       margin-bottom: 14px;
+    }
+
+    .rps-inputs .text-input {
+      width: 100%;
+      min-width: 0;
     }
 
     .vs-badge {
